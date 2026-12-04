@@ -2,7 +2,7 @@
 slug: eskom-july-2026
 title: "Eskom Data: July 2026"
 description: "July 2026 Eskom data: EAF jumps to 75.6%, its best since 2018, while Koeberg remains near 650 MW, demand hits another monthly low, and solar sets new July records."
-authors: [gareth]
+authors: [al]
 date: 2026-08-19
 ---
 

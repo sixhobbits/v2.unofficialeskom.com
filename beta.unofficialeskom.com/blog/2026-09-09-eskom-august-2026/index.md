@@ -2,7 +2,7 @@
 slug: eskom-august-2026
 title: "Eskom Data: August 2026"
 description: "August 2026 Eskom data: EAF eases to 71.0% as maintenance rises, unplanned outages improve, nuclear output drops late in the month, and demand hits another August low."
-authors: [gareth]
+authors: [al]
 date: 2026-09-09
 ---
 
