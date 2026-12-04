@@ -2,7 +2,7 @@
 slug: eskom-october-2026
 title: "Eskom Data: October 2026"
 description: "October 2026 Eskom data: a Koeberg Unit 1 trip and a week of high unplanned losses pull derived EAF to 68.6%, diesel peaks at 2.9 GW, and residual demand sets an October low."
-authors: [gareth]
+authors: [al]
 date: 2026-11-02
 ---
 

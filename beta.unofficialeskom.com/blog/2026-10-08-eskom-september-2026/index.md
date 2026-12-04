@@ -2,7 +2,7 @@
 slug: eskom-september-2026
 title: "Eskom Data: September 2026"
 description: "September 2026 Eskom data: derived EAF falls to 69.5%, unplanned losses rise, nuclear generation stabilises, and average residual demand drops below 20 GW."
-authors: [gareth]
+authors: [al]
 date: 2026-10-08
 ---
 
