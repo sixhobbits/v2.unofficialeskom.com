@@ -34,3 +34,32 @@
   line-height: 1.45;
   color: var(--ifm-color-emphasis-700);
 }
+
+.askForm {
+  margin: 0 0 1.5rem;
+  padding: 1rem 1.25rem 1.15rem;
+  border: 1px solid var(--ifm-color-primary);
+  border-radius: 12px;
+}
+.askForm label { display: block; margin-bottom: 0.5rem; font-weight: 600; }
+.askForm div { display: flex; gap: 0.5rem; }
+.askForm input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--ifm-color-emphasis-400);
+  border-radius: 8px;
+  background: var(--ifm-background-surface-color);
+  color: var(--ifm-font-color-base);
+}
+.askForm button {
+  font: inherit;
+  font-weight: 600;
+  padding: 0 1.3rem;
+  border: none;
+  border-radius: 8px;
+  background: var(--ifm-color-primary-darkest);
+  color: #fff;
+  cursor: pointer;
+}

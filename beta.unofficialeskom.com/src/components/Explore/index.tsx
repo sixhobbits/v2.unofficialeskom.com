@@ -2,6 +2,7 @@ import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import type {FormEvent, ReactNode} from 'react';
 import ReactECharts from 'echarts-for-react';
 import {useColorMode} from '@docusaurus/theme-common';
+import useBaseUrl from '@docusaurus/useBaseUrl';
 import clsx from 'clsx';
 
 import {useDashboardData, useIsMobile, type Point} from '../../lib/dashboardData';
@@ -22,14 +23,14 @@ function examples(latest: number): Array<{question: string; spec: Spec}> {
   const year = new Date(latest).getUTCFullYear();
   return [
     {
-      question: 'Where did our power come from this past year?',
+      question: 'Where does our power come from?',
       spec: {
         metrics: ['coal', 'nuclear', 'diesel', 'hydro', 'pumped', 'imports', 'wind', 'solar', 'csp', 'other_renewables'],
         period: since(365, DEFAULT_PERIOD), chart: 'stacked', grain: 'day',
       },
     },
-    {question: 'How many days of loadshedding each year?', spec: {metrics: ['loadshedding'], grain: 'year', ranking: true}},
-    {question: 'How much diesel do we burn every winter?', spec: {metrics: ['diesel'], months: [6, 7, 8], monthsLabel: 'winter'}},
+    {question: 'Days of loadshedding each year', spec: {metrics: ['loadshedding'], grain: 'year', ranking: true}},
+    {question: 'How much diesel do we burn each winter?', spec: {metrics: ['diesel'], months: [6, 7, 8], monthsLabel: 'winter'}},
     {question: `Is Eskom more reliable than in ${year - 2}?`, spec: {metrics: ['eaf'], compareYears: [year - 2, year]}},
     {question: 'Wind vs solar since 2020', spec: {metrics: ['wind', 'solar'], period: {from: '2020-01-01', to: iso(latest), label: 'since 2020'}}},
   ];
@@ -45,7 +46,12 @@ const FAILED = "That question didn't get through. Try again, or pick one of the 
 const NO_MATCH =
   "There's no data here to answer that. Try demand, coal, nuclear, wind, solar, diesel, outages, loadshedding, imports or Eskom's finances.";
 
-async function ask(question: string, signal: AbortSignal): Promise<Spec> {
+type Spend = {spentUsd: number; allTimeUsd: number; allTimeQuestions: number};
+
+/** Questions cost about a hundredth of a cent, so small totals need more than two decimals. */
+const dollars = (n: number) => `$${n.toFixed(n > 0 && n < 1 ? 4 : 2)}`;
+
+async function ask(question: string, signal: AbortSignal): Promise<{spec: Spec | null; spend: Spend}> {
   let response: Response;
   let body: any;
   try {
@@ -62,8 +68,8 @@ async function ask(question: string, signal: AbortSignal): Promise<Spec> {
   }
   // nginx answers 429 itself when one visitor asks too quickly, without a JSON body.
   if (!response.ok) throw new Error(ERRORS[body.error ?? (response.status === 429 ? 'busy' : '')] ?? FAILED);
-  if (body.status !== 'ok') throw new Error(NO_MATCH);
-  return body;
+  const {spend, ...spec} = body;
+  return {spec: spec.status === 'ok' ? spec : null, spend};
 }
 
 /** Break lines where data is missing, instead of drawing straight across the gap. */
@@ -85,6 +91,7 @@ function panelOption(panel: Panel, P: Palette, isMobile: boolean) {
   const times = panel.lines.flatMap((l) => l.points.map((p) => p[0]));
   const [start, end] = times.length ? [times.reduce((a, b) => Math.min(a, b)), times.reduce((a, b) => Math.max(a, b))] : [0, 0];
   const lowest = panel.lines.flatMap((l) => l.points).reduce((a, [, v]) => Math.min(a, v ?? a), Infinity);
+  const legend = !!panel.title && panel.lines.length > 1; // otherwise the metric list beside the chart is the legend
   const axisText = {fontSize: 11, color: P.axisLabel};
 
   return {
@@ -106,10 +113,10 @@ function panelOption(panel: Panel, P: Palette, isMobile: boolean) {
       },
     },
     legend: {
-      show: panel.lines.length > 1, type: 'scroll', top: 0, icon: 'rect', itemWidth: 14, itemHeight: 10,
+      show: legend, type: 'scroll', top: 0, icon: 'rect', itemWidth: 14, itemHeight: 10,
       textStyle: {fontSize: 12, color: P.legend}, pageTextStyle: {color: P.legend},
     },
-    grid: {top: panel.lines.length > 1 ? 40 : 16, right: 16, bottom: 28, left: isMobile ? 48 : 60},
+    grid: {top: legend ? 36 : 14, right: 16, bottom: 28, left: isMobile ? 48 : 60},
     xAxis: {
       ...(axis
         ? {type: 'category', data: axis, boundaryGap: kind === 'bar', axisLabel: {...axisText, hideOverlap: true}}
@@ -168,7 +175,16 @@ export default function Explore(): ReactNode {
   const [offered, setOffered] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
+  const [spend, setSpend] = useState<Spend | null>(null);
   const pending = useRef<AbortController | null>(null);
+  const logo = useBaseUrl(colorMode === 'dark' ? '/img/typesafe-dark.png' : '/img/typesafe-light.png');
+
+  useEffect(() => {
+    fetch('/api/explore/status')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((total) => total && setSpend((newer) => newer ?? total))
+      .catch(() => {}); // the banner just leaves the total out
+  }, []);
 
   const latest = data?.latestTs ?? Date.now();
   const ready = useMemo(() => examples(latest), [latest]);
@@ -192,7 +208,9 @@ export default function Explore(): ReactNode {
       // After the #, so a shared link never puts the question in a server log.
       window.history.replaceState(null, '', `#q=${encodeURIComponent(question)}`);
       try {
-        const next = await ask(question, controller.signal);
+        const {spec: next, spend: total} = await ask(question, controller.signal);
+        setSpend(total);
+        if (!next) throw new Error(NO_MATCH);
         // When Jev is unsure about every metric, start with its likeliest suggestion.
         show(question, next.metrics.length ? next : {...next, metrics: (next.suggestions ?? []).slice(0, 1)});
       } catch (e) {
@@ -235,31 +253,53 @@ export default function Explore(): ReactNode {
       grain: null,
     });
 
+  // Rows in the order of their figures, then metrics with no data, then the ones switched off.
+  const rows = view
+    ? [
+        ...view.figures.map((f) => f.id),
+        ...offered.filter((id) => spec!.metrics.includes(id) && !view.figures.some((f) => f.id === id)),
+        ...offered.filter((id) => !spec!.metrics.includes(id)),
+      ]
+    : [];
+  const many = (view?.panels.length ?? 0) > 1;
+
   return (
     <main className={styles.page}>
-      <h1 className={styles.heading}>Explore the data</h1>
-      <p className={styles.intro}>Ask about demand, power stations, outages, loadshedding or Eskom&rsquo;s finances.</p>
+      <div className={styles.banner}>
+        <a className={styles.sponsor} href="https://typesafe.ai" target="_blank" rel="noopener noreferrer sponsored">
+          Sponsored by
+          <img src={logo} alt="TypeSafe AI" width={99} height={22} />
+        </a>
+        {spend && (
+          <span className={styles.spend} title={`${spend.allTimeQuestions.toLocaleString('en-US')} questions sent to Jev so far, at its standard price`}>
+            AI spend: <b>{dollars(spend.spentUsd)}</b> today, <b>{dollars(spend.allTimeUsd)}</b> all time
+          </span>
+        )}
+      </div>
 
-      <form
-        className={styles.form}
-        onSubmit={(e: FormEvent) => {
-          e.preventDefault();
-          submit(input);
-        }}>
-        <input
-          className={styles.input}
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          maxLength={MAX_QUESTION}
-          placeholder="How much diesel did we burn last winter?"
-          aria-label="Your question"
-          enterKeyHint="search"
-          autoComplete="off"
-        />
-        <button className={styles.ask} type="submit" disabled={busy || !input.trim()}>
-          {busy ? 'Asking…' : 'Ask'}
-        </button>
-      </form>
+      <div className={styles.top}>
+        <h1 className={styles.heading}>Explore</h1>
+        <form
+          className={styles.form}
+          onSubmit={(e: FormEvent) => {
+            e.preventDefault();
+            submit(input);
+          }}>
+          <input
+            className={styles.input}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            maxLength={MAX_QUESTION}
+            placeholder="How much diesel did we burn last winter?"
+            aria-label="Your question"
+            enterKeyHint="search"
+            autoComplete="off"
+          />
+          <button className={styles.ask} type="submit" disabled={busy || !input.trim()}>
+            {busy ? 'Asking…' : 'Ask'}
+          </button>
+        </form>
+      </div>
 
       <div className={styles.examples}>
         {ready.map((e) => (
@@ -283,27 +323,11 @@ export default function Explore(): ReactNode {
 
       {!view && <div className={card.loading}>Loading…</div>}
       {view && spec && (
-        <section className={clsx(styles.result, busy && styles.stale)} aria-busy={busy}>
-          <p className={styles.asked}>{asked}</p>
-          <h2 className={styles.title}>{view.title || 'No data for that period'}</h2>
-          {view.subtitle && <p className={styles.subtitle}>{view.subtitle}</p>}
-
-          <div className={styles.controls}>
-            <div className={styles.metrics}>
-              {offered.map((id) => {
-                const on = spec.metrics.includes(id);
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={on}
-                    className={clsx(styles.metric, on && styles.metricOn)}
-                    onClick={() => toggle(id)}>
-                    <span className={styles.swatch} style={{background: on ? METRICS[id].color : 'transparent', borderColor: METRICS[id].color}} />
-                    {METRICS[id].label}
-                  </button>
-                );
-              })}
+        <section className={clsx(styles.result, busy && styles.stale)} aria-busy={busy} aria-label={asked}>
+          <div className={styles.resultHead}>
+            <div>
+              <h2 className={styles.title}>{view.title || 'No data for that period'}</h2>
+              {view.subtitle && <p className={styles.subtitle}>{view.subtitle}</p>}
             </div>
             <div className={styles.ranges}>
               {RANGES.map((r) => (
@@ -328,30 +352,45 @@ export default function Explore(): ReactNode {
             </div>
           </div>
 
-          <div className={styles.figures}>
-            {view.figures.map((f) => (
-              <div key={f.id} className={styles.figure} style={{borderTopColor: f.color}}>
-                <div className={styles.figureLabel}>{f.label}</div>
-                <div className={styles.figureValue}>{f.value}</div>
-                <div className={styles.figureNote}>{f.note}</div>
-              </div>
-            ))}
+          <div className={styles.body}>
+            <div className={styles.metrics}>
+              {rows.map((id) => {
+                const on = spec.metrics.includes(id);
+                const f = view.figures.find((x) => x.id === id);
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={on}
+                    title={on ? 'Hide' : 'Add to the chart'}
+                    className={clsx(styles.metric, on && styles.metricOn)}
+                    onClick={() => toggle(id)}>
+                    <span className={styles.metricName}>
+                      <span className={styles.swatch} style={{background: on ? METRICS[id].color : 'transparent', borderColor: METRICS[id].color}} />
+                      {METRICS[id].label}
+                      {f?.detail && <span className={styles.detail}>{f.detail}</span>}
+                    </span>
+                    {f && <b className={styles.value}>{f.value}</b>}
+                    {f && <span className={styles.note}>{f.note}</span>}
+                    {on && !f && <span className={styles.note}>No data for that period</span>}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className={clsx(styles.panels, many && styles.manyPanels)}>
+              {view.panels.map((panel, i) => (
+                <div key={i} className={styles.panel}>
+                  {many && <div className={card.chartTitle}>{panel.title ?? panel.lines.map((l) => l.name).join(', ')}</div>}
+                  <ReactECharts option={panelOption(panel, P, isMobile)} notMerge className={styles.chart} style={{height: undefined}} />
+                </div>
+              ))}
+            </div>
           </div>
 
-          {view.panels.map((panel, i) => (
-            <div key={i} className={clsx(card.card, styles.panel)}>
-              {view.panels.length > 1 && (
-                <div className={card.chartTitle}>{panel.title ?? panel.lines.map((l) => l.name).join(', ')}</div>
-              )}
-              <ReactECharts option={panelOption(panel, P, isMobile)} notMerge style={{height: isMobile ? 300 : 400, width: '100%'}} />
-            </div>
-          ))}
-
-          {view.missing.length > 0 && <p className={styles.subtitle}>No data for that period: {view.missing.join(', ')}.</p>}
-
           {view.ranking && (
-            <div className={clsx(card.card, styles.panel)}>
-              <div className={card.chartTitle}>{view.ranking.title}</div>
+            <div className={styles.extra}>
+              <h3>{view.ranking.title}</h3>
               <ol className={styles.ranking}>
                 {view.ranking.rows.map((r) => (
                   <li key={r.label}>
@@ -363,7 +402,7 @@ export default function Explore(): ReactNode {
             </div>
           )}
 
-          <details className={styles.about} open={spec.explain} key={`${asked}-${spec.explain}`}>
+          <details className={styles.extra} open={spec.explain} key={`${asked}-${spec.explain}`}>
             <summary>What these mean</summary>
             <dl>
               {view.about.map((a) => (
@@ -378,8 +417,8 @@ export default function Explore(): ReactNode {
       )}
 
       <p className={styles.footnote}>
-        Your question is sent to <a href="https://typesafe.ai">TypeSafe</a>&rsquo;s Jev model, which picks the data, dates and chart. Every
-        number comes from this site&rsquo;s own <a href="/eskom-source-data">Eskom data</a>, not from the model.
+        Your question is sent to TypeSafe&rsquo;s Jev model, which picks the data, dates and chart. Every number comes from this site&rsquo;s
+        own <a href="/eskom-source-data">Eskom data</a>, not from the model.
       </p>
     </main>
   );

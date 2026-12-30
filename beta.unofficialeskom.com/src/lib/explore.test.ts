@@ -62,7 +62,7 @@ test('a stacked mix shows shares and never goes below zero', () => {
   const v = buildView({metrics: ['coal', 'nuclear', 'hydro', 'pumped']}, mix);
   assert.equal(v.panels[0].kind, 'stacked');
   assert.equal(v.panels[0].lines[3].points[0][1], 0);
-  assert.deepEqual([v.figures[0].label, v.figures[0].value], ['Coal', '90.0%']);
+  assert.deepEqual([v.figures[0].id, v.figures[0].value], ['coal', '90.0%']);
 });
 
 test('periods include both ends', () => {
@@ -80,6 +80,7 @@ test('loadshedding counts days', () => {
   const v = view({metrics: ['loadshedding'], grain: 'year', ranking: true});
   assert.deepEqual(v.panels[0].lines[0].points.map((p) => p[1]), [59, 0]);
   assert.deepEqual(v.ranking!.rows[0], {label: '2023', value: '59 days'});
+  assert.deepEqual(v.figures[0], {id: 'loadshedding', detail: 'highest year', value: '2023', note: '59 days'});
 });
 
 test('EAF is what is left after all three losses, only on days with all three', () => {

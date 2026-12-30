@@ -125,8 +125,9 @@ export type Panel = {
   axis: string[] | null;
   lines: Line[];
 };
-export type Figure = {id: string; color: string; label: string; value: string; note: string};
-export type Ranking = {title: string; rows: Array<{label: string; value: string}>};
+/** The headline number for one metric. `detail` says which number it is, such as "average". */
+export type Figure = {id: string; detail: string; value: string; note: string};
+export type Ranking = {title: string; superlative: string; rows: Array<{label: string; value: string}>};
 export type View = {
   title: string;
   subtitle: string;
@@ -259,14 +260,18 @@ export function buildView(spec: Spec, data: DashboardData): View {
   }
 
   const {title, subtitle} = titles(spec, present, panels);
+  const ranking = spec.ranking && present.length ? rank(spec, present[0], selected.get(present[0])!) : null;
+  const figures = panels.some((p) => p.kind === 'stacked')
+    ? shares(present, selected)
+    : present.map((id) => figure(spec, id, selected.get(id)!));
+  // "Which month was worst?" is answered by the month, not by a value.
+  if (ranking) figures[0] = {...figures[0], detail: ranking.superlative, value: ranking.rows[0].label, note: ranking.rows[0].value};
   return {
     title,
     subtitle,
     panels,
-    figures: panels.some((p) => p.kind === 'stacked')
-      ? shares(present, selected)
-      : present.slice(0, 6).map((id) => figure(spec, id, selected.get(id)!)),
-    ranking: spec.ranking && present.length ? rank(spec, present[0], selected.get(present[0])!) : null,
+    figures,
+    ranking,
     about: ids.map((id) => ({label: METRICS[id].label, text: METRICS[id].about, color: METRICS[id].color})),
     missing: ids.filter((id) => !present.includes(id)).map((id) => METRICS[id].label),
   };
@@ -278,9 +283,8 @@ function shares(ids: string[], selected: Map<string, Point[]>): Figure[] {
   const total = averages.reduce((a, b) => a + b.average, 0);
   return averages
     .sort((a, b) => b.average - a.average)
-    .slice(0, 6)
     .map(({id, average}) => ({
-      id, color: METRICS[id].color, label: METRICS[id].label,
+      id, detail: '',
       value: `${((average / total) * 100).toFixed(1)}%`,
       note: `${format(average, METRICS[id].unit)} on average`,
     }));
@@ -329,7 +333,6 @@ function comparePanel(spec: Spec, id: string, points: Point[]): Panel {
 
 function figure(spec: Spec, id: string, points: Point[]): Figure {
   const metric = METRICS[id];
-  const base = {id, color: metric.color};
   const at = ([t]: Point) => formatDate(t, metric.native, metric.unit);
   const years = spec.compareYears ?? [];
   const last = points[points.length - 1];
@@ -345,29 +348,29 @@ function figure(spec: Spec, id: string, points: Point[]): Figure {
         : a[1]! > 0 && how !== 'count' ? `${Math.abs((difference / a[1]!) * 100).toFixed(0)}%`
         : format(Math.abs(difference), metric.unit, how);
       return {
-        ...base,
-        label: `${metric.label}, ${year(a[0])} to ${year(b[0])}`,
+        id,
+        detail: `${year(a[0])} to ${year(b[0])}`,
         value: difference === 0 ? 'No change' : `${difference > 0 ? 'Up' : 'Down'} ${change}`,
         note: `${format(a[1]!, metric.unit, how)} to ${format(b[1]!, metric.unit, how)}${span.until}`,
       };
     }
   }
-  if (spec.value === 'latest') return {...base, label: `${metric.label}, latest`, value: format(last[1]!, metric.unit), note: at(last)};
+  if (spec.value === 'latest') return {id, detail: 'latest', value: format(last[1]!, metric.unit), note: at(last)};
   if (metric.countDays && spec.value !== 'highest') {
     const days = points.filter(([, v]) => v! > 0);
     return {
-      ...base, label: `${metric.label} days`, value: format(days.length, metric.unit, 'count'),
+      id, detail: 'days', value: format(days.length, metric.unit, 'count'),
       note: days.length ? `Most recent: ${at(days[days.length - 1])}` : `None in ${points.length.toLocaleString('en-US')} days`,
     };
   }
   if (spec.value === 'highest' || spec.value === 'lowest') {
     const high = spec.value === 'highest';
     const best = points.reduce((a, b) => ((high ? b[1]! > a[1]! : b[1]! < a[1]!) ? b : a));
-    return {...base, label: `${metric.label}, ${spec.value}`, value: format(best[1]!, metric.unit), note: at(best)};
+    return {id, detail: spec.value, value: format(best[1]!, metric.unit), note: at(best)};
   }
-  if (metric.native !== 'day') return {...base, label: `${metric.label}, latest`, value: format(last[1]!, metric.unit), note: at(last)};
+  if (metric.native !== 'day') return {id, detail: 'latest', value: format(last[1]!, metric.unit), note: at(last)};
   return {
-    ...base, label: `${metric.label}, average`,
+    id, detail: 'average',
     value: format(reduce(points.map((p) => p[1]!), 'mean'), metric.unit),
     note: `Latest: ${format(last[1]!, metric.unit)} on ${at(last)}`,
   };
@@ -385,6 +388,7 @@ function rank(spec: Spec, id: string, points: Point[]): Ranking {
   rows.sort((a, b) => (lowest ? by(a) - by(b) : by(b) - by(a)));
   return {
     title: `${metric.label}: ${lowest ? 'lowest' : 'highest'} ${grain}s`,
+    superlative: `${lowest ? 'lowest' : 'highest'} ${grain}`,
     rows: rows.slice(0, 5).map(([t, v]) => ({label: formatDate(t, grain, metric.unit), value: format(v!, metric.unit, how)})),
   };
 }
@@ -393,7 +397,7 @@ function titles(spec: Spec, ids: string[], panels: Panel[]): {title: string; sub
   const names = ids.map((id) => METRICS[id].label);
   const what = panels.some((p) => p.kind === 'stacked') && names.length > 4 ? 'Power by source' : list(names);
   const years = spec.compareYears ?? [];
-  const when = years.length ? (years.length > 1 ? years.join(' vs ') : String(years[0])) : spec.period?.label ?? '';
+  const when = years.length ? (years.length > 1 ? years.join(' vs ') : String(years[0])) : (spec.period?.label ?? '').replace(/^only /, '');
   const season = spec.monthsLabel ? `${spec.monthsLabel} only` : '';
   const units = panels.map((p) =>
     p.how === 'count' ? `days per ${p.grain}` :

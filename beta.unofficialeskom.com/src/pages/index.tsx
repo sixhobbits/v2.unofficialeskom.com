@@ -1,6 +1,8 @@
 import type {ReactNode} from 'react';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import Link from '@docusaurus/Link';
+import {useHistory} from '@docusaurus/router';
+import useBaseUrl from '@docusaurus/useBaseUrl';
 import Layout from '@theme/Layout';
 
 import styles from './index.module.css';
@@ -58,10 +60,27 @@ const SECTIONS: Array<{to: string; title: string; blurb: string}> = [
 
 export default function Home(): ReactNode {
   const {siteConfig} = useDocusaurusContext();
+  const history = useHistory();
+  const explore = useBaseUrl('/explore');
   return (
     <Layout title="Unofficial Eskom" description={siteConfig.tagline}>
       <main className="container margin-vert--lg" style={{maxWidth: 880}}>
         <h1>Unofficial Eskom</h1>
+        <form
+          className={styles.askForm}
+          onSubmit={(e) => {
+            e.preventDefault();
+            const question = String(new FormData(e.currentTarget).get('q') ?? '').trim();
+            history.push(question ? `${explore}#q=${encodeURIComponent(question)}` : explore);
+          }}>
+          <label htmlFor="ask">
+            Ask the data a question, or <Link to="/explore">explore it with examples</Link>
+          </label>
+          <div>
+            <input id="ask" name="q" maxLength={200} placeholder="Is loadshedding over?" autoComplete="off" enterKeyHint="search" />
+            <button type="submit">Ask</button>
+          </div>
+        </form>
         <p>
           <a
             href="https://www.eskom.co.za"
