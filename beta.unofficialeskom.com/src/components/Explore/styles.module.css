@@ -15,8 +15,8 @@
   font-size: 0.8rem;
   color: var(--ifm-color-emphasis-700);
 }
-.sponsor { display: inline-flex; align-items: center; gap: 0.5rem; color: inherit; }
-.sponsor:hover { color: var(--ifm-font-color-base); text-decoration: none; }
+.poweredBy { display: inline-flex; align-items: center; gap: 0.5rem; color: inherit; }
+.poweredBy:hover { color: var(--ifm-font-color-base); text-decoration: none; }
 .spend b { color: var(--ifm-font-color-base); font-variant-numeric: tabular-nums; }
 
 .top { display: flex; align-items: center; gap: 1rem; margin-top: 0.75rem; }
@@ -130,7 +130,7 @@
 @media (max-width: 800px) {
   .page { --chart: clamp(220px, calc(100svh - 463px), 380px); padding: 0 0.75rem 1.5rem; }
   .banner { font-size: 0.72rem; }
-  .sponsor img { width: 81px; height: 18px; }
+  .poweredBy img { width: 81px; height: 18px; }
   .heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .input { font-size: 1rem; }
   .title { font-size: 1.1rem; }
