@@ -266,8 +266,8 @@ export default function Explore(): ReactNode {
   return (
     <main className={styles.page}>
       <div className={styles.banner}>
-        <a className={styles.sponsor} href="https://typesafe.ai" target="_blank" rel="noopener noreferrer sponsored">
-          Sponsored by
+        <a className={styles.poweredBy} href="https://typesafe.ai" target="_blank" rel="noopener noreferrer">
+          Powered by
           <img src={logo} alt="TypeSafe AI" width={99} height={22} />
         </a>
         {spend && (
