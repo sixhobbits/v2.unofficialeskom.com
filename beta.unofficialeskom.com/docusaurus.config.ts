@@ -118,6 +118,7 @@ const config: Config = {
         {to: '/', label: 'Home', position: 'left'},
         {to: '/status', label: 'Status', position: 'left'},
         {to: '/dashboard', label: 'Dashboard', position: 'left'},
+        {to: '/explore', label: 'Explore', position: 'left'},
         {to: '/monthly', label: 'Long term', position: 'left'},
         {to: '/heatmap', label: 'Heatmap', position: 'left'},
         {to: '/financials', label: 'Financials', position: 'left'},

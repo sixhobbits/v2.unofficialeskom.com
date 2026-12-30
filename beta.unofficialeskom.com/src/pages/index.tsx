@@ -19,6 +19,12 @@ const SECTIONS: Array<{to: string; title: string; blurb: string}> = [
       'Live charts over the full history: generation by source, planned and unplanned outages, demand vs capacity, peaking plant use, and rooftop solar.',
   },
   {
+    to: '/explore',
+    title: 'Explore',
+    blurb:
+      'Ask a question in your own words and get a chart: compare years, rank months, or put wind next to coal.',
+  },
+  {
     to: '/monthly',
     title: 'Long term',
     blurb:

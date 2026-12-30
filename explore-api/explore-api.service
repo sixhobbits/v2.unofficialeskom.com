@@ -1,0 +1,25 @@
+# Installed on hh as /etc/systemd/system/explore-api.service
+[Unit]
+Description=Explore page API for unofficialeskom.com
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 /opt/explore-api/server.py
+Environment=PORT=8791 DB_PATH=/var/lib/explore-api/explore.sqlite DAILY_USD=0.50 VISITOR_DAILY=100
+LoadCredential=typesafe_api_key:/etc/explore-api/key
+DynamicUser=yes
+StateDirectory=explore-api
+Restart=always
+RestartSec=3
+MemoryMax=200M
+TasksMax=100
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target
