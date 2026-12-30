@@ -49,3 +49,6 @@ logs/runs
 logs/*.log
 *.py[cod]
 .bruin.yml
+
+# API keys
+.env

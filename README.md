@@ -7,6 +7,7 @@ Bruin data pipelines + Docusaurus dashboard for https://beta.unofficialeskom.com
 - `daily/` — bruin pipeline that scrapes the Eskom Data Portal and populates `warehouse/eskom.duckdb`. Produces `beta.unofficialeskom.com/static/dashboard-data.json`.
 - `weekly/` — separate bruin pipeline for the weekly media-room PDFs.
 - `beta.unofficialeskom.com/` — Docusaurus site that reads the generated JSON at build time.
+- `explore-api/` — small service behind the Explore page. Asks Jev what to chart, holds the API key and enforces the daily spending cap.
 - `warehouse/` — generated DuckDB files (gitignored).
 
 ## One-time setup
