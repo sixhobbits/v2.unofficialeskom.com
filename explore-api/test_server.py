@@ -184,6 +184,8 @@ class Spending(unittest.TestCase):
             restarted.ask("coal", "a")
         restarted.clock = lambda: date(2026, 12, 31)
         restarted.ask("coal", "a")
+        status = restarted.status()
+        self.assertEqual((status["spentUsd"], status["allTimeUsd"], status["allTimeQuestions"]), (0.0004, 0.0008, 2))
 
     def test_rejected_request_costs_nothing(self):
         explorer = self.explorer(FakeJev(status=529))
@@ -240,8 +242,9 @@ class Http(unittest.TestCase):
     def test_question_and_status(self):
         status, body = self.send("/api/explore", b'{"question": "diesel"}')
         self.assertEqual((status, json.loads(body)["metrics"]), (200, ["diesel"]))
+        self.assertEqual(json.loads(body)["spend"]["allTimeQuestions"], 1)
         status, body = self.send("/api/explore/status")
-        self.assertEqual(json.loads(body), {"configured": True, "spentUsd": 0.0001, "limitUsd": 0.5})
+        self.assertEqual(json.loads(body), {"configured": True, "spentUsd": 0.0001, "allTimeUsd": 0.0001, "allTimeQuestions": 1, "limitUsd": 0.5})
         self.assertNotIn("secret-key", body)
 
     def test_bad_requests(self):

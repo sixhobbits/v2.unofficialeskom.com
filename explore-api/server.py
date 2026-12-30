@@ -380,6 +380,10 @@ class Store:
             row = self.db.execute("SELECT tokens FROM spend WHERE day = ?", (day,)).fetchone()
         return row[0] if row else 0
 
+    def totals(self):
+        with self.lock:
+            return self.db.execute("SELECT COALESCE(SUM(tokens), 0), COALESCE(SUM(requests), 0) FROM spend").fetchone()
+
     def reserve(self, day, tokens, limit):
         """Count the tokens before the call, so parallel calls can't pass the cap together."""
         with self.lock:
@@ -481,9 +485,12 @@ class Explorer:
 
     def status(self):
         used = self.store.tokens(self.clock().isoformat())
+        tokens, requests = self.store.totals()
         return {
             "configured": bool(self.key),
             "spentUsd": round(used * USD_PER_TOKEN, 4),
+            "allTimeUsd": round(tokens * USD_PER_TOKEN, 4),
+            "allTimeQuestions": requests,
             "limitUsd": round(self.limit * USD_PER_TOKEN, 4),
         }
 
@@ -528,7 +535,7 @@ def make_handler(explorer):
                 if not isinstance(text, str):
                     raise Refused(400, "bad_question")
                 spec = explorer.ask(text, self.headers.get("X-Real-IP", "local"))
-                self.reply(200, spec)
+                self.reply(200, {**spec, "spend": explorer.status()})
                 outcome = spec["status"]
             except Refused as refused:
                 self.reply(refused.status, {"error": refused.code})

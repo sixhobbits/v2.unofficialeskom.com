@@ -1,14 +1,32 @@
-.page { max-width: 1040px; width: 100%; margin: 0 auto; padding: 1.75rem 1rem 3rem; }
-.heading { margin: 0 0 0.25rem; }
-.intro { margin: 0 0 1rem; color: var(--ifm-color-emphasis-700); }
+/* The question, the headline numbers and the chart all fit in one screen: --chart is
+   whatever height is left under everything above it. Extras go below. */
+.page { --chart: clamp(260px, calc(100vh - 338px), 560px); max-width: 1240px; width: 100%; margin: 0 auto; padding: 0 1rem 2rem; }
 
-.form { display: flex; gap: 0.5rem; }
+.banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  flex-wrap: wrap;
+  margin-top: 0.5rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 8px;
+  background: var(--ifm-color-emphasis-100);
+  font-size: 0.8rem;
+  color: var(--ifm-color-emphasis-700);
+}
+.sponsor { display: inline-flex; align-items: center; gap: 0.5rem; color: inherit; }
+.sponsor:hover { color: var(--ifm-font-color-base); text-decoration: none; }
+.spend b { color: var(--ifm-font-color-base); font-variant-numeric: tabular-nums; }
+
+.top { display: flex; align-items: center; gap: 1rem; margin-top: 0.75rem; }
+.heading { margin: 0; font-size: 1.6rem; }
+.form { display: flex; flex: 1; min-width: 0; gap: 0.5rem; }
 .input {
   flex: 1;
   min-width: 0;
   font: inherit;
-  font-size: 1.05rem;
-  padding: 0.7rem 0.9rem;
+  padding: 0.5rem 0.8rem;
   border: 1px solid var(--ifm-color-emphasis-400);
   border-radius: 8px;
   background: var(--ifm-background-surface-color);
@@ -16,13 +34,12 @@
 }
 .input:focus-visible, .ask:focus-visible, .example:focus-visible, .metric:focus-visible {
   outline: 2px solid var(--ifm-color-primary);
-  outline-offset: 1px;
+  outline-offset: -1px;
 }
 .ask {
   font: inherit;
   font-weight: 600;
-  min-width: 6rem;
-  padding: 0 1.1rem;
+  min-width: 5.5rem;
   border: none;
   border-radius: 8px;
   background: var(--ifm-color-primary-darkest);
@@ -31,86 +48,103 @@
 }
 .ask:disabled { opacity: 0.55; cursor: default; }
 
-.examples { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.75rem 0 0; }
+.examples { display: flex; gap: 0.4rem; margin-top: 0.5rem; overflow-x: auto; scrollbar-width: none; }
+.examples::-webkit-scrollbar { display: none; }
 .example {
+  flex: none;
   font: inherit;
-  font-size: 0.85rem;
-  padding: 0.35rem 0.7rem;
+  font-size: 0.8rem;
+  padding: 0.25rem 0.6rem;
   border: 1px solid var(--ifm-color-emphasis-300);
   border-radius: 6px;
   background: transparent;
   color: var(--ifm-color-emphasis-800);
   cursor: pointer;
-  text-align: left;
 }
 .example:hover { background: var(--ifm-color-emphasis-100); }
 
 .problem {
-  margin: 1rem 0 0;
-  padding: 0.7rem 0.9rem;
+  margin: 0.6rem 0 0;
+  padding: 0.5rem 0.8rem;
   border-radius: 8px;
+  font-size: 0.9rem;
   background: var(--ifm-color-warning-contrast-background);
   color: var(--ifm-color-warning-contrast-foreground);
 }
 
-.result { margin-top: 1.75rem; transition: opacity 0.15s; }
+.result { margin-top: 0.9rem; transition: opacity 0.15s; }
 .stale { opacity: 0.45; }
-.asked { margin: 0; font-size: 0.9rem; color: var(--ifm-color-emphasis-700); overflow-wrap: anywhere; }
-.title { margin: 0.1rem 0 0; font-size: 1.5rem; }
-.title::first-letter { text-transform: uppercase; }
-.subtitle { margin: 0.15rem 0 0; font-size: 0.85rem; color: var(--ifm-color-emphasis-700); }
-.subtitle::first-letter { text-transform: uppercase; }
-
-.controls { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.6rem 1rem; margin: 0.9rem 0; }
-.metrics { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-.metric {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  font: inherit;
-  font-size: 0.8rem;
-  padding: 0.25rem 0.6rem;
-  border: 1px dashed var(--ifm-color-emphasis-400);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--ifm-color-emphasis-700);
-  cursor: pointer;
-}
-.metricOn { border-style: solid; color: var(--ifm-color-emphasis-900); background: var(--ifm-color-emphasis-100); }
-.swatch { width: 10px; height: 10px; border: 2px solid; border-radius: 2px; }
-.ranges { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.resultHead { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 0.4rem 1rem; }
+.title { margin: 0; font-size: 1.3rem; line-height: 1.25; }
+.subtitle { margin: 0; font-size: 0.8rem; color: var(--ifm-color-emphasis-700); }
+.title::first-letter, .subtitle::first-letter { text-transform: uppercase; }
+.ranges { display: flex; align-items: center; gap: 4px; }
 .ranges button { padding: 6px 10px; font-size: 0.75rem; }
 .rangeOn { background: var(--ifm-color-emphasis-200); color: var(--ifm-color-emphasis-900); }
 .divider { width: 1px; height: 18px; margin: 0 4px; background: var(--ifm-color-emphasis-300); }
 
-.figures { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
-.figure {
-  padding: 0.7rem 0.9rem;
-  border: 1px solid var(--ifm-color-emphasis-200);
-  border-top: 3px solid;
-  border-radius: 8px;
-  background: var(--ifm-background-surface-color);
+.body { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 1rem; margin-top: 0.6rem; }
+
+/* Each metric is its legend entry, its headline number and its on/off switch. */
+.metrics { display: flex; flex-direction: column; max-height: calc(var(--chart) + 1rem); overflow-y: auto; }
+.metric {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 0.5rem;
+  flex: none;
+  font: inherit;
+  text-align: left;
+  padding: 0.4rem 0.5rem;
+  border: none;
+  border-bottom: 1px solid var(--ifm-color-emphasis-200);
+  background: transparent;
+  color: var(--ifm-color-emphasis-700);
+  cursor: pointer;
 }
-.figureLabel { font-size: 0.8rem; color: var(--ifm-color-emphasis-700); }
-.figureValue { font-size: 1.45rem; font-weight: 700; line-height: 1.25; }
-.figureNote { font-size: 0.78rem; color: var(--ifm-color-emphasis-700); }
+.metric:hover { background: var(--ifm-color-emphasis-100); }
+.metricOn { color: var(--ifm-font-color-base); }
+.metricName { padding-left: 1.1rem; text-indent: -1.1rem; font-size: 0.82rem; line-height: 1.35; }
+.swatch { display: inline-block; width: 10px; height: 10px; margin-right: 0.45rem; border: 2px solid; border-radius: 2px; }
+.detail { margin-left: 0.35rem; color: var(--ifm-color-emphasis-700); }
+.value { font-size: 0.95rem; line-height: 1.3; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.note { grid-column: 1 / -1; padding-left: 1.1rem; font-size: 0.72rem; line-height: 1.35; color: var(--ifm-color-emphasis-700); }
+/* With only a few metrics there is room for the number to lead. */
+.metrics:not(:has(> :nth-child(5))) .metric { grid-template-columns: 1fr; padding: 0.7rem 0.5rem; }
+.metrics:not(:has(> :nth-child(5))) .value { padding-left: 1.1rem; font-size: 1.5rem; }
 
-.panel { margin-bottom: 1rem; min-width: 0; padding: 1rem; }
-.ranking { margin: 0.6rem 0 0; padding-left: 1.4rem; max-width: 26rem; }
-.ranking li { padding: 0.15rem 0; }
+.panels { display: grid; gap: 1rem; min-width: 0; }
+.manyPanels { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
+.panel { min-width: 0; }
+.chart { width: 100%; height: var(--chart); }
+
+.extra { margin-top: 1.25rem; font-size: 0.9rem; }
+.extra h3 { margin: 0 0 0.4rem; font-size: 1rem; }
+.extra summary { cursor: pointer; font-weight: 600; }
+.extra dl { margin: 0.6rem 0 0; }
+.extra dt { font-weight: 600; }
+.extra dd { margin: 0 0 0.5rem; color: var(--ifm-color-emphasis-800); }
+.ranking { margin: 0; padding-left: 1.4rem; }
 .ranking li span { display: inline-block; min-width: 9rem; }
+.footnote { margin: 1.5rem 0 0; font-size: 0.8rem; color: var(--ifm-color-emphasis-700); }
 
-.about { font-size: 0.9rem; }
-.about summary { cursor: pointer; font-weight: 600; }
-.about dl { margin: 0.6rem 0 0; }
-.about dt { font-weight: 600; }
-.about dd { margin: 0 0 0.5rem; color: var(--ifm-color-emphasis-800); }
-.footnote { margin: 2rem 0 0; font-size: 0.8rem; color: var(--ifm-color-emphasis-700); }
-
-@media (max-width: 720px) {
-  .page { padding: 1rem 0.75rem 2rem; }
-  .figures { grid-template-columns: 1fr 1fr; gap: 0.5rem; }
-  .figureValue { font-size: 1.2rem; }
-  .panel { padding: 0.75rem 0.5rem; }
+@media (max-width: 800px) {
+  .page { --chart: clamp(220px, calc(100svh - 463px), 380px); padding: 0 0.75rem 1.5rem; }
+  .banner { font-size: 0.72rem; }
+  .sponsor img { width: 81px; height: 18px; }
+  .heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .input { font-size: 1rem; }
+  .title { font-size: 1.1rem; }
+  .body { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
+  .metrics, .metrics:not(:has(> :nth-child(5))) { flex-direction: row; overflow-x: auto; gap: 0.4rem; scrollbar-width: none; }
+  .metrics .metric, .metrics:not(:has(> :nth-child(5))) .metric {
+    grid-template-columns: auto;
+    align-content: start;
+    max-width: 15rem;
+    padding: 0.35rem 0.6rem;
+    border: 1px solid var(--ifm-color-emphasis-200);
+    border-radius: 8px;
+  }
+  .metrics .value, .metrics:not(:has(> :nth-child(5))) .value { padding: 0; font-size: 1.05rem; }
+  .note { padding: 0; }
+  .manyPanels { grid-template-columns: minmax(0, 1fr); }
 }
