@@ -45,13 +45,13 @@ FIRST_DAY = date(2014, 1, 1)  # loadshedding goes back to 2014, everything else 
 
 # What each metric covers. The page has a matching entry for every id (src/lib/explore.ts).
 METRICS = {
-    "demand": "electricity demand, consumption or usage",
+    "demand": "how much electricity the country as a whole uses: demand, consumption or load",
     "generation": "total electricity generated or produced, from all sources together",
     "capacity": "available capacity: how much power the working plants could supply",
     "headroom": "headroom, spare capacity, surplus or shortfall: capacity minus demand",
-    "coal": "coal or thermal power stations",
+    "coal": "coal, coal-fired power stations or thermal power, but not gas turbines or OCGTs",
     "nuclear": "nuclear power or Koeberg",
-    "diesel": "diesel, gas turbines, OCGTs or peaker plants",
+    "diesel": "diesel, gas turbines, peaker plants or OCGT (open-cycle gas turbines, which burn diesel)",
     "wind": "wind power",
     "solar": "large-scale solar farms or solar PV on the grid",
     "csp": "concentrated solar power (CSP)",
