@@ -52,3 +52,6 @@ logs/*.log
 
 # API keys
 .env
+
+# Bruin appends this line itself if it is missing, which then blocks git pull on the server
+logs/queries
